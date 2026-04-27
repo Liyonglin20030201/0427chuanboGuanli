@@ -29,8 +29,10 @@ api.interceptors.response.use(
     return response.data;
   },
   (error) => {
+    console.error('API请求错误:', error);
     const { response } = error;
     if (response) {
+      console.error('错误响应数据:', response.data);
       switch (response.status) {
         case 401:
           message.error('登录已过期，请重新登录');

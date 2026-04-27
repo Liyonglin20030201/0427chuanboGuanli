@@ -57,7 +57,8 @@ public class DataInitializer implements CommandLineRunner {
             adminUser.setEnabled(true);
 
             Set<Role> roles = new HashSet<>();
-            Role adminRole = roleRepository.findByName("ADMIN").orElseThrow();
+            Role adminRole = roleRepository.findByName("ADMIN")
+                    .orElseThrow(() -> new RuntimeException("Role ADMIN not found"));
             roles.add(adminRole);
             adminUser.setRoles(roles);
 
@@ -74,7 +75,8 @@ public class DataInitializer implements CommandLineRunner {
             normalUser.setEnabled(true);
 
             Set<Role> roles = new HashSet<>();
-            Role userRole = roleRepository.findByName("USER").orElseThrow();
+            Role userRole = roleRepository.findByName("USER")
+                    .orElseThrow(() -> new RuntimeException("Role USER not found"));
             roles.add(userRole);
             normalUser.setRoles(roles);
 
