@@ -3,7 +3,7 @@ import { Layout, Menu, Dropdown, Avatar, Button, message } from 'antd';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   DashboardOutlined,
-  ShipOutlined,
+  CarOutlined,
   LineChartOutlined,
   ToolOutlined,
   FileTextOutlined,
@@ -73,7 +73,7 @@ const MainLayout = ({ children, onLogout }) => {
     },
     {
       key: '/ships',
-      icon: <ShipOutlined />,
+      icon: <CarOutlined />,
       label: '船舶档案管理',
       onClick: () => navigate('/ships'),
     },

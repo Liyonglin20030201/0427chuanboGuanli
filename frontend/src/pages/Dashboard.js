@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Row, Col, Card, Statistic, Table, Tag, message } from 'antd';
 import {
-  ShipOutlined,
+  CarOutlined,
   TeamOutlined,
   WarningOutlined,
   ToolOutlined,
@@ -141,7 +141,7 @@ const Dashboard = () => {
             <Statistic
               title="船舶总数"
               value={stats.shipCount}
-              prefix={<ShipOutlined style={{ color: '#1890ff' }} />}
+              prefix={<CarOutlined style={{ color: '#1890ff' }} />}
               valueStyle={{ color: '#1890ff' }}
             />
           </Card>
