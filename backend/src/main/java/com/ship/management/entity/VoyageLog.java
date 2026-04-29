@@ -50,6 +50,10 @@ public class VoyageLog {
     @JoinColumn(name = "ship_id", nullable = false)
     private Ship ship;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "voyage_plan_id")
+    private VoyagePlan voyagePlan;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -214,5 +218,13 @@ public class VoyageLog {
 
     public void setShip(Ship ship) {
         this.ship = ship;
+    }
+
+    public VoyagePlan getVoyagePlan() {
+        return voyagePlan;
+    }
+
+    public void setVoyagePlan(VoyagePlan voyagePlan) {
+        this.voyagePlan = voyagePlan;
     }
 }

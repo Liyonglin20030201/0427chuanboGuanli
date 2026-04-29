@@ -199,4 +199,53 @@ export const inventoryApi = {
   getUsageHistoryByShipId: (shipId) => api.get(`/inventory/usage-history/ship/${shipId}`),
 };
 
+export const voyagePlanApi = {
+  getAll: (params) => api.get('/voyage-plans', { params }),
+  getByShipId: (shipId) => api.get(`/voyage-plans/ship/${shipId}`),
+  getByShipIdAndStatus: (shipId, status) => api.get(`/voyage-plans/ship/${shipId}/status/${status}`),
+  getByStatus: (status) => api.get(`/voyage-plans/status/${status}`),
+  getById: (id) => api.get(`/voyage-plans/${id}`),
+  getByNumber: (voyageNumber) => api.get(`/voyage-plans/number/${voyageNumber}`),
+  create: (shipId, data) => api.post(`/voyage-plans/ship/${shipId}`, data),
+  update: (id, data) => api.put(`/voyage-plans/${id}`, data),
+  delete: (id) => api.delete(`/voyage-plans/${id}`),
+
+  start: (id, data) => api.put(`/voyage-plans/${id}/start`, data),
+  complete: (id, data) => api.put(`/voyage-plans/${id}/complete`, data),
+  cancel: (id, data) => api.put(`/voyage-plans/${id}/cancel`, data),
+
+  getVoyageLogs: (id) => api.get(`/voyage-plans/${id}/logs`),
+  addVoyageLog: (id, data) => api.post(`/voyage-plans/${id}/logs`, data),
+};
+
+export const weatherApi = {
+  getData: (params) => api.get('/weather/data', { params }),
+  getDataByShipId: (shipId) => api.get(`/weather/data/ship/${shipId}`),
+  getDataByShipIdPaged: (shipId, params) => api.get(`/weather/data/ship/${shipId}/page`, { params }),
+  getDataById: (id) => api.get(`/weather/data/${id}`),
+  getDataByTimeRange: (startTime, endTime) => api.get('/weather/data/time-range', { params: { startTime, endTime } }),
+  getTyphoonData: () => api.get('/weather/data/typhoon'),
+  getDataByAlertLevel: (alertLevel) => api.get(`/weather/data/alert-level/${alertLevel}`),
+  createData: (shipId, data) => api.post(`/weather/data/ship/${shipId}`, data),
+
+  getAlertSettings: () => api.get('/weather/settings'),
+  getAlertSettingsByShipId: (shipId) => api.get(`/weather/settings/ship/${shipId}`),
+  getAlertSettingById: (id) => api.get(`/weather/settings/${id}`),
+  createAlertSetting: (data) => api.post('/weather/settings', data),
+  updateAlertSetting: (id, data) => api.put(`/weather/settings/${id}`, data),
+  deleteAlertSetting: (id) => api.delete(`/weather/settings/${id}`),
+
+  getNotifications: (params) => api.get('/weather/notifications', { params }),
+  getNotificationsByShipId: (shipId) => api.get(`/weather/notifications/ship/${shipId}`),
+  getNotificationsByShipIdPaged: (shipId, params) => api.get(`/weather/notifications/ship/${shipId}/page`, { params }),
+  getPendingNotifications: () => api.get('/weather/notifications/pending'),
+  getActiveNotifications: () => api.get('/weather/notifications/active'),
+  getNotificationById: (id) => api.get(`/weather/notifications/${id}`),
+  markNotificationAsRead: (id, data) => api.put(`/weather/notifications/${id}/read`, data),
+  markNotificationAsSent: (id) => api.put(`/weather/notifications/${id}/sent`),
+  dismissNotification: (id, data) => api.put(`/weather/notifications/${id}/dismiss`, data),
+
+  getStatistics: (shipId, startTime, endTime) => api.get('/weather/statistics', { params: { shipId, startTime, endTime } }),
+};
+
 export default api;

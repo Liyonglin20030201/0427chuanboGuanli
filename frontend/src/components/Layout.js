@@ -16,6 +16,8 @@ import {
   BellOutlined,
   FireOutlined,
   InboxOutlined,
+  ScheduleOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import { certificateApi, maintenanceApi } from '../utils/api';
 
@@ -120,6 +122,18 @@ const MainLayout = ({ children, onLogout }) => {
       icon: <InboxOutlined />,
       label: '备件与物料库存',
       onClick: () => navigate('/inventory'),
+    },
+    {
+      key: '/voyage-plans',
+      icon: <ScheduleOutlined />,
+      label: '航次计划管理',
+      onClick: () => navigate('/voyage-plans'),
+    },
+    {
+      key: '/weather',
+      icon: <ThunderboltOutlined />,
+      label: '气象与海况预警',
+      onClick: () => navigate('/weather'),
     },
   ];
 

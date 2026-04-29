@@ -524,3 +524,163 @@ ON DUPLICATE KEY UPDATE category_code=category_code;
 INSERT INTO energy_efficiency_settings (standard_consumption_per_nm, warning_threshold_percent, alert_threshold_percent, carbon_emission_factor, auto_alert_enabled, setting_type, description) VALUES
 (0.5000, 10.00, 20.00, 3.1600, TRUE, 'DEFAULT', '系统默认能效设置')
 ON DUPLICATE KEY UPDATE setting_type=setting_type;
+
+-- 航次计划表
+CREATE TABLE IF NOT EXISTS voyage_plans (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    voyage_number VARCHAR(100) NOT NULL UNIQUE,
+    voyage_type VARCHAR(50),
+    planned_departure_time DATETIME,
+    departure_port VARCHAR(100),
+    planned_arrival_time DATETIME,
+    arrival_port VARCHAR(100),
+    actual_departure_time DATETIME,
+    actual_arrival_time DATETIME,
+    planned_loading_start_time VARCHAR(100),
+    planned_loading_end_time VARCHAR(100),
+    planned_unloading_start_time VARCHAR(100),
+    planned_unloading_end_time VARCHAR(100),
+    actual_loading_start_time VARCHAR(100),
+    actual_loading_end_time VARCHAR(100),
+    actual_unloading_start_time VARCHAR(100),
+    actual_unloading_end_time VARCHAR(100),
+    cargo_type VARCHAR(100),
+    cargo_weight DECIMAL(18, 2),
+    cargo_description TEXT,
+    planned_route TEXT,
+    actual_route TEXT,
+    delay_hours DECIMAL(10, 2) DEFAULT 0,
+    delay_reason TEXT,
+    delay_analysis TEXT,
+    status VARCHAR(20) DEFAULT 'DRAFT',
+    description TEXT,
+    ship_id BIGINT NOT NULL,
+    captain_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE,
+    FOREIGN KEY (captain_id) REFERENCES crew_members(id),
+    INDEX idx_voyage_number (voyage_number),
+    INDEX idx_status (status),
+    INDEX idx_ship_id (ship_id),
+    INDEX idx_planned_departure_time (planned_departure_time),
+    INDEX idx_actual_departure_time (actual_departure_time)
+);
+
+-- 在航行日志表添加航次计划关联字段
+ALTER TABLE voyage_logs ADD COLUMN IF NOT EXISTS voyage_plan_id BIGINT;
+ALTER TABLE voyage_logs ADD CONSTRAINT fk_voyage_log_plan FOREIGN KEY (voyage_plan_id) REFERENCES voyage_plans(id);
+ALTER TABLE voyage_logs ADD INDEX IF NOT EXISTS idx_voyage_plan_id (voyage_plan_id);
+
+-- 气象数据表
+CREATE TABLE IF NOT EXISTS weather_data (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    data_source VARCHAR(100),
+    observation_time DATETIME,
+    latitude DECIMAL(10, 6),
+    longitude DECIMAL(10, 6),
+    location_name VARCHAR(200),
+    wind_speed DECIMAL(10, 2),
+    wind_direction VARCHAR(50),
+    wind_gust DECIMAL(10, 2),
+    wave_height DECIMAL(10, 2),
+    wave_period DECIMAL(10, 2),
+    wave_direction VARCHAR(50),
+    visibility DECIMAL(10, 2),
+    air_temperature DECIMAL(10, 2),
+    water_temperature DECIMAL(10, 2),
+    pressure DECIMAL(10, 2),
+    weather_condition VARCHAR(100),
+    precipitation VARCHAR(50),
+    typhoon_name VARCHAR(100),
+    typhoon_latitude DECIMAL(10, 6),
+    typhoon_longitude DECIMAL(10, 6),
+    typhoon_radius DECIMAL(10, 2),
+    typhoon_wind_speed DECIMAL(10, 2),
+    typhoon_direction VARCHAR(50),
+    typhoon_forecast_radius DECIMAL(10, 2),
+    alert_level VARCHAR(20) DEFAULT 'NORMAL',
+    status VARCHAR(20) DEFAULT 'ACTIVE',
+    description TEXT,
+    ship_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id),
+    INDEX idx_observation_time (observation_time),
+    INDEX idx_alert_level (alert_level),
+    INDEX idx_ship_id (ship_id),
+    INDEX idx_typhoon_name (typhoon_name)
+);
+
+-- 气象预警设置表
+CREATE TABLE IF NOT EXISTS weather_alert_settings (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    setting_name VARCHAR(200),
+    wind_speed_threshold DECIMAL(10, 2),
+    wave_height_threshold DECIMAL(10, 2),
+    visibility_threshold DECIMAL(10, 2),
+    typhoon_radius_threshold DECIMAL(10, 2),
+    air_temp_high_threshold DECIMAL(10, 2),
+    air_temp_low_threshold DECIMAL(10, 2),
+    water_temp_threshold DECIMAL(10, 2),
+    alert_level VARCHAR(20) DEFAULT 'WARNING',
+    enabled BOOLEAN DEFAULT TRUE,
+    notify_users TEXT,
+    notify_channels VARCHAR(200),
+    description TEXT,
+    ship_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id),
+    INDEX idx_enabled (enabled),
+    INDEX idx_ship_id (ship_id)
+);
+
+-- 气象预警通知表
+CREATE TABLE IF NOT EXISTS weather_alert_notifications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    notification_number VARCHAR(100) NOT NULL UNIQUE,
+    alert_type VARCHAR(100),
+    alert_level VARCHAR(20),
+    title VARCHAR(500),
+    message TEXT,
+    suggestion TEXT,
+    alert_time DATETIME,
+    wind_speed DECIMAL(10, 2),
+    wave_height DECIMAL(10, 2),
+    visibility DECIMAL(10, 2),
+    typhoon_name VARCHAR(100),
+    typhoon_distance DECIMAL(10, 2),
+    affected_area VARCHAR(200),
+    latitude DECIMAL(10, 6),
+    longitude DECIMAL(10, 6),
+    notified_users TEXT,
+    notify_status VARCHAR(20) DEFAULT 'PENDING',
+    notify_time DATETIME,
+    read_by VARCHAR(100),
+    read_time DATETIME,
+    status VARCHAR(20) DEFAULT 'ACTIVE',
+    description TEXT,
+    ship_id BIGINT,
+    weather_data_id BIGINT,
+    alert_setting_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id),
+    FOREIGN KEY (weather_data_id) REFERENCES weather_data(id),
+    FOREIGN KEY (alert_setting_id) REFERENCES weather_alert_settings(id),
+    INDEX idx_notification_number (notification_number),
+    INDEX idx_alert_time (alert_time),
+    INDEX idx_alert_level (alert_level),
+    INDEX idx_status (status),
+    INDEX idx_notify_status (notify_status),
+    INDEX idx_ship_id (ship_id)
+);
+
+-- 初始化气象预警设置（默认设置）
+INSERT INTO weather_alert_settings (setting_name, wind_speed_threshold, wave_height_threshold, visibility_threshold, typhoon_radius_threshold, alert_level, enabled, description) VALUES
+('大风预警', 30.00, NULL, NULL, NULL, 'WARNING', TRUE, '风速超过30节触发预警'),
+('大浪预警', NULL, 3.00, NULL, NULL, 'WARNING', TRUE, '浪高超过3米触发预警'),
+('低能见度预警', NULL, NULL, 2.00, NULL, 'WARNING', TRUE, '能见度低于2海里触发预警'),
+('台风预警', NULL, NULL, NULL, 200.00, 'CRITICAL', TRUE, '台风距离船舶200海里内触发预警')
+ON DUPLICATE KEY UPDATE setting_name=setting_name;
