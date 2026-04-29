@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
 import MainLayout from './components/Layout';
+import NotificationProvider from './components/NotificationProvider';
 import Dashboard from './pages/Dashboard';
 import ShipManagement from './pages/ShipManagement';
 import ShipMonitoring from './pages/ShipMonitoring';
@@ -47,23 +48,25 @@ const App = () => {
           path="/*"
           element={
             isAuthenticated ? (
-              <MainLayout onLogout={() => setIsAuthenticated(false)}>
-                <Routes>
-                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                  <Route path="/dashboard" element={<Dashboard />} />
-                  <Route path="/ships" element={<ShipManagement />} />
-                  <Route path="/monitoring" element={<ShipMonitoring />} />
-                  <Route path="/maintenance" element={<Maintenance />} />
-                  <Route path="/certificates" element={<CertificateAlert />} />
-                  <Route path="/crew" element={<CrewAssignment />} />
-                  <Route path="/voyage-logs" element={<VoyageLog />} />
-                  <Route path="/voyage-plans" element={<VoyagePlanManagement />} />
-                  <Route path="/fuel" element={<FuelManagement />} />
-                  <Route path="/inventory" element={<InventoryManagement />} />
-                  <Route path="/weather" element={<WeatherAlert />} />
-                  <Route path="/safety-inspections" element={<SafetyInspectionManagement />} />
-                </Routes>
-              </MainLayout>
+              <NotificationProvider>
+                <MainLayout onLogout={() => setIsAuthenticated(false)}>
+                  <Routes>
+                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/ships" element={<ShipManagement />} />
+                    <Route path="/monitoring" element={<ShipMonitoring />} />
+                    <Route path="/maintenance" element={<Maintenance />} />
+                    <Route path="/certificates" element={<CertificateAlert />} />
+                    <Route path="/crew" element={<CrewAssignment />} />
+                    <Route path="/voyage-logs" element={<VoyageLog />} />
+                    <Route path="/voyage-plans" element={<VoyagePlanManagement />} />
+                    <Route path="/fuel" element={<FuelManagement />} />
+                    <Route path="/inventory" element={<InventoryManagement />} />
+                    <Route path="/weather" element={<WeatherAlert />} />
+                    <Route path="/safety-inspections" element={<SafetyInspectionManagement />} />
+                  </Routes>
+                </MainLayout>
+              </NotificationProvider>
             ) : (
               <Navigate to="/login" replace />
             )

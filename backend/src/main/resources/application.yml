@@ -26,6 +26,10 @@ jwt:
   secret: shipManagementSecretKey2024VeryLongSecretKeyForJwtTokenGeneration
   expiration: 86400000
 
+app:
+  file:
+    upload-dir: ./uploads/
+
 file:
   upload:
     path: ./uploads/

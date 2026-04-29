@@ -278,6 +278,20 @@ export const safetyInspectionApi = {
   getStatisticsByShip: (shipId) => api.get(`/safety-inspections/statistics/ship/${shipId}`),
 };
 
+export const fileApi = {
+  uploadDefectFiles: (defectId, formData) => {
+    return api.post(`/files/defect/${defectId}/upload`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+  },
+  getDefectAttachments: (defectId) => api.get(`/files/defect/${defectId}`),
+  deleteAttachment: (attachmentId) => api.delete(`/files/${attachmentId}`),
+  downloadAttachment: (attachmentId) => `/api/files/download/${attachmentId}`,
+  previewAttachment: (attachmentId) => `/api/files/preview/${attachmentId}`,
+};
+
 export const dashboardApi = {
   getOverview: () => api.get('/dashboard/overview'),
   getCertificateStatus: () => api.get('/dashboard/certificates'),

@@ -819,3 +819,33 @@ CREATE TABLE IF NOT EXISTS defect_rectification_logs (
     INDEX idx_defect_id (defect_id),
     INDEX idx_log_date (log_date)
 );
+
+-- 通知日志表
+CREATE TABLE IF NOT EXISTS notification_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    notification_type VARCHAR(50),
+    notification_title VARCHAR(200),
+    notification_message TEXT,
+    related_type VARCHAR(50),
+    related_id BIGINT,
+    related_code VARCHAR(100),
+    related_name VARCHAR(200),
+    ship_id BIGINT,
+    ship_name VARCHAR(100),
+    reminder_level VARCHAR(20),
+    is_read BOOLEAN DEFAULT FALSE,
+    read_time DATETIME,
+    is_sent BOOLEAN DEFAULT FALSE,
+    sent_time DATETIME,
+    notify_users TEXT,
+    description TEXT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    INDEX idx_notification_type (notification_type),
+    INDEX idx_related_type (related_type),
+    INDEX idx_related_id (related_id),
+    INDEX idx_ship_id (ship_id),
+    INDEX idx_is_read (is_read),
+    INDEX idx_is_sent (is_sent),
+    INDEX idx_created_at (created_at)
+);

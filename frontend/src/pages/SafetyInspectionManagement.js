@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Table,
   Button,
@@ -22,6 +22,11 @@ import {
   Statistic,
   Row,
   Col,
+  Upload,
+  List,
+  Image,
+  Popover,
+  Tooltip,
 } from 'antd';
 import {
   PlusOutlined,
@@ -32,9 +37,17 @@ import {
   CheckCircleOutlined,
   ClockCircleOutlined,
   ExclamationCircleOutlined,
+  InfoCircleOutlined,
+  UploadOutlined,
+  DownloadOutlined,
+  FileOutlined,
+  PictureOutlined,
+  FilePdfOutlined,
+  FileWordOutlined,
+  FileExcelOutlined,
   FileTextOutlined,
 } from '@ant-design/icons';
-import { safetyInspectionApi, shipApi, crewApi } from '../utils/api';
+import { safetyInspectionApi, shipApi, crewApi, fileApi } from '../utils/api';
 import dayjs from 'dayjs';
 
 const { TabPane } = Tabs;
@@ -53,12 +66,15 @@ const SafetyInspectionManagement = () => {
   const [defectModalVisible, setDefectModalVisible] = useState(false);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
   const [progressModalVisible, setProgressModalVisible] = useState(false);
+  const [attachmentModalVisible, setAttachmentModalVisible] = useState(false);
 
   const [editInspection, setEditInspection] = useState(null);
   const [editDefect, setEditDefect] = useState(null);
   const [selectedInspection, setSelectedInspection] = useState(null);
   const [selectedDefect, setSelectedDefect] = useState(null);
   const [selectedShipId, setSelectedShipId] = useState(null);
+  const [currentDefectAttachments, setCurrentDefectAttachments] = useState([]);
+  const [uploading, setUploading] = useState(false);
 
   const [inspectionForm] = Form.useForm();
   const [defectForm] = Form.useForm();
@@ -148,6 +164,15 @@ const SafetyInspectionManagement = () => {
       message.error('获取缺陷记录失败');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchDefectAttachments = async (defectId) => {
+    try {
+      const data = await fileApi.getDefectAttachments(defectId);
+      setCurrentDefectAttachments(data || []);
+    } catch (error) {
+      message.error('获取附件列表失败');
     }
   };
 
@@ -314,6 +339,76 @@ const SafetyInspectionManagement = () => {
     } catch (error) {
       message.error('操作失败');
     }
+  };
+
+  const handleViewAttachments = (record) => {
+    setSelectedDefect(record);
+    fetchDefectAttachments(record.id);
+    setAttachmentModalVisible(true);
+  };
+
+  const handleUploadFile = async (info) => {
+    const { file } = info;
+    
+    if (file.status === 'uploading') {
+      setUploading(true);
+      return;
+    }
+
+    if (file.status === 'done') {
+      setUploading(false);
+      message.success('文件上传成功');
+      fetchDefectAttachments(selectedDefect.id);
+    } else if (file.status === 'error') {
+      setUploading(false);
+      message.error('文件上传失败');
+    }
+  };
+
+  const uploadProps = {
+    name: 'files',
+    multiple: true,
+    action: `http://localhost:8080/api/files/defect/${selectedDefect?.id || 0}/upload`,
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`,
+    },
+    onChange: handleUploadFile,
+    showUploadList: {
+      showDownloadIcon: false,
+      showRemoveIcon: false,
+    },
+    beforeUpload: (file) => {
+      const isLt10M = file.size / 1024 / 1024 < 10;
+      if (!isLt10M) {
+        message.error('文件大小不能超过10MB');
+        return false;
+      }
+      return true;
+    },
+  };
+
+  const handleDeleteAttachment = async (attachmentId) => {
+    try {
+      await fileApi.deleteAttachment(attachmentId);
+      message.success('文件删除成功');
+      fetchDefectAttachments(selectedDefect.id);
+    } catch (error) {
+      message.error('文件删除失败');
+    }
+  };
+
+  const getFileIcon = (file) => {
+    if (file.isImage) {
+      return <PictureOutlined style={{ color: '#1890ff' }} />;
+    }
+    const fileName = file.originalFileName || file.fileName || '';
+    const ext = fileName.toLowerCase().substring(fileName.lastIndexOf('.') + 1);
+    
+    if (ext === 'pdf') return <FilePdfOutlined style={{ color: '#ff4d4f' }} />;
+    if (['doc', 'docx'].includes(ext)) return <FileWordOutlined style={{ color: '#1890ff' }} />;
+    if (['xls', 'xlsx'].includes(ext)) return <FileExcelOutlined style={{ color: '#52c41a' }} />;
+    if (['txt'].includes(ext)) return <FileTextOutlined style={{ color: '#8c8c8c' }} />;
+    return <FileOutlined style={{ color: '#8c8c8c' }} />;
   };
 
   const getInspectionTypeColor = (type) => {
@@ -541,6 +636,14 @@ const SafetyInspectionManagement = () => {
           <Button
             type="link"
             size="small"
+            icon={<UploadOutlined />}
+            onClick={() => handleViewAttachments(record)}
+          >
+            附件
+          </Button>
+          <Button
+            type="link"
+            size="small"
             onClick={() => handleUpdateProgress(record)}
           >
             更新进度
@@ -698,7 +801,7 @@ const SafetyInspectionManagement = () => {
               rowKey="id"
               loading={loading}
               pagination={{ pageSize: 10 }}
-              scroll={{ x: 1400 }}
+              scroll={{ x: 1600 }}
             />
           </TabPane>
         </Tabs>
@@ -1059,6 +1162,14 @@ const SafetyInspectionManagement = () => {
                         <Button
                           type="link"
                           size="small"
+                          icon={<UploadOutlined />}
+                          onClick={() => handleViewAttachments(record)}
+                        >
+                          附件
+                        </Button>
+                        <Button
+                          type="link"
+                          size="small"
                           onClick={() => handleUpdateProgress(record)}
                         >
                           更新进度
@@ -1133,6 +1244,131 @@ const SafetyInspectionManagement = () => {
             </Space>
           </Form.Item>
         </Form>
+      </Modal>
+
+      <Modal
+        title={
+          <span>
+            <UploadOutlined style={{ marginRight: 8 }} />
+            缺陷附件管理
+            {selectedDefect && ` - ${selectedDefect.defectCode}`}
+          </span>
+        }
+        open={attachmentModalVisible}
+        onCancel={() => setAttachmentModalVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setAttachmentModalVisible(false)}>
+            关闭
+          </Button>,
+        ]}
+        width={800}
+      >
+        <Divider>上传文件</Divider>
+        <Card size="small" style={{ marginBottom: 16 }}>
+          <Upload
+            {...uploadProps}
+            action={`/api/files/defect/${selectedDefect?.id || 0}/upload`}
+            withCredentials={true}
+          >
+            <Button icon={<UploadOutlined />} loading={uploading}>
+              点击上传文件
+            </Button>
+            <Alert
+              style={{ marginTop: 12 }}
+              message="支持上传图片、PDF、Word、Excel、文本文件等，单个文件大小不超过10MB"
+              type="info"
+              showIcon
+            />
+          </Upload>
+        </Card>
+
+        <Divider>附件列表 ({currentDefectAttachments.length} 个文件)</Divider>
+        
+        {currentDefectAttachments.length > 0 ? (
+          <List
+            dataSource={currentDefectAttachments}
+            renderItem={(item) => (
+              <List.Item
+                actions={[
+                  <Tooltip title="下载文件">
+                    <Button
+                      type="link"
+                      size="small"
+                      icon={<DownloadOutlined />}
+                      onClick={() => {
+                        const link = document.createElement('a');
+                        link.href = fileApi.downloadAttachment(item.id);
+                        link.target = '_blank';
+                        link.click();
+                      }}
+                    >
+                      下载
+                    </Button>
+                  </Tooltip>,
+                  <Popconfirm
+                    title="确定要删除这个文件吗？"
+                    onConfirm={() => handleDeleteAttachment(item.id)}
+                    okText="确定"
+                    cancelText="取消"
+                  >
+                    <Button
+                      type="link"
+                      danger
+                      size="small"
+                      icon={<DeleteOutlined />}
+                    >
+                      删除
+                    </Button>
+                  </Popconfirm>,
+                ]}
+              >
+                <List.Item.Meta
+                  avatar={
+                    <div style={{ fontSize: 32 }}>
+                      {getFileIcon(item)}
+                    </div>
+                  }
+                  title={
+                    <Space>
+                      {item.originalFileName || item.fileName}
+                      {item.isImage && (
+                        <Popover
+                          content={
+                            <Image
+                              width={300}
+                              src={fileApi.previewAttachment(item.id)}
+                              fallback="图片加载失败"
+                            />
+                          }
+                          trigger="click"
+                        >
+                          <Button type="link" size="small" icon={<EyeOutlined />}>
+                            预览
+                          </Button>
+                        </Popover>
+                      )}
+                    </Space>
+                  }
+                  description={
+                    <Space split={<Divider type="vertical" />}>
+                      <span style={{ color: '#8c8c8c' }}>
+                        {item.fileSizeDisplay || (item.fileSize ? `${(item.fileSize / 1024).toFixed(2)} KB` : '')}
+                      </span>
+                      <span style={{ color: '#8c8c8c' }}>
+                        {item.fileType || '文件'}
+                      </span>
+                      <span style={{ color: '#8c8c8c' }}>
+                        {item.uploadedAt ? dayjs(item.uploadedAt).format('YYYY-MM-DD HH:mm') : ''}
+                      </span>
+                    </Space>
+                  }
+                />
+              </List.Item>
+            )}
+          />
+        ) : (
+          <Alert message="该缺陷暂无附件，请上传相关文件" type="info" showIcon />
+        )}
       </Modal>
     </div>
   );

@@ -25,7 +25,7 @@ import { certificateApi, maintenanceApi } from '../utils/api';
 
 const { Header, Sider, Content } = Layout;
 
-const MainLayout = ({ children, onLogout }) => {
+const MainLayout = ({ children, onLogout, notificationBell }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
@@ -174,34 +174,36 @@ const MainLayout = ({ children, onLogout }) => {
             onClick={() => setCollapsed(!collapsed)}
             style={{ fontSize: '16px', width: 64, height: 64 }}
           />
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-            <Button
-              type="text"
-              icon={<BellOutlined style={{ fontSize: '18px' }} />}
-              onClick={() => navigate('/certificates')}
-              style={{ position: 'relative' }}
-            >
-              {alertCount > 0 && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: 8,
-                    right: 8,
-                    background: '#ff4d4f',
-                    color: '#fff',
-                    borderRadius: '50%',
-                    width: '18px',
-                    height: '18px',
-                    fontSize: '12px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {alertCount}
-                </span>
-              )}
-            </Button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+            {notificationBell || (
+              <Button
+                type="text"
+                icon={<BellOutlined style={{ fontSize: '18px' }} />}
+                onClick={() => navigate('/certificates')}
+                style={{ position: 'relative' }}
+              >
+                {alertCount > 0 && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: 8,
+                      right: 8,
+                      background: '#ff4d4f',
+                      color: '#fff',
+                      borderRadius: '50%',
+                      width: '18px',
+                      height: '18px',
+                      fontSize: '12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {alertCount}
+                  </span>
+                )}
+              </Button>
+            )}
             <Dropdown menu={{ items: userMenu }} placement="bottomRight">
               <div style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Avatar icon={<UserOutlined />} />
