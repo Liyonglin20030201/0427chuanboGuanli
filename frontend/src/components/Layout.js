@@ -14,6 +14,8 @@ import {
   MenuUnfoldOutlined,
   MenuFoldOutlined,
   BellOutlined,
+  FireOutlined,
+  InboxOutlined,
 } from '@ant-design/icons';
 import { certificateApi, maintenanceApi } from '../utils/api';
 
@@ -106,6 +108,18 @@ const MainLayout = ({ children, onLogout }) => {
       icon: <BookOutlined />,
       label: '航行日志',
       onClick: () => navigate('/voyage-logs'),
+    },
+    {
+      key: '/fuel',
+      icon: <FireOutlined />,
+      label: '油耗与能效管理',
+      onClick: () => navigate('/fuel'),
+    },
+    {
+      key: '/inventory',
+      icon: <InboxOutlined />,
+      label: '备件与物料库存',
+      onClick: () => navigate('/inventory'),
     },
   ];
 

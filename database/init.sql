@@ -218,3 +218,292 @@ INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id FROM users u, roles r 
 WHERE u.username = 'user' AND r.name = 'USER'
 ON DUPLICATE KEY UPDATE user_id=user_id;
+
+-- 燃油加注表
+CREATE TABLE IF NOT EXISTS fuel_refuels (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    refuel_number VARCHAR(100),
+    fuel_type VARCHAR(100),
+    quantity DECIMAL(18, 2),
+    unit_price DECIMAL(18, 2),
+    total_amount DECIMAL(18, 2),
+    supplier VARCHAR(200),
+    refuel_time DATETIME,
+    location VARCHAR(200),
+    invoice_number VARCHAR(100),
+    operator VARCHAR(100),
+    status VARCHAR(20) DEFAULT 'COMPLETED',
+    description TEXT,
+    ship_id BIGINT NOT NULL,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE,
+    INDEX idx_refuel_number (refuel_number),
+    INDEX idx_refuel_time (refuel_time),
+    INDEX idx_ship_id (ship_id)
+);
+
+-- 油耗记录表
+CREATE TABLE IF NOT EXISTS fuel_consumptions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    consumption_number VARCHAR(100),
+    fuel_type VARCHAR(100),
+    main_engine_consumption DECIMAL(18, 2),
+    aux_engine_consumption DECIMAL(18, 2),
+    boiler_consumption DECIMAL(18, 2),
+    total_consumption DECIMAL(18, 2),
+    voyage_distance DECIMAL(18, 2),
+    average_speed DECIMAL(10, 2),
+    average_draft DECIMAL(10, 2),
+    consumption_per_nautical_mile DECIMAL(18, 4),
+    carbon_emission DECIMAL(18, 2),
+    weather_condition VARCHAR(200),
+    sea_condition VARCHAR(200),
+    start_time DATETIME,
+    end_time DATETIME,
+    duration_hours DECIMAL(10, 2),
+    status VARCHAR(20) DEFAULT 'NORMAL',
+    alert_level VARCHAR(20) DEFAULT 'NORMAL',
+    description TEXT,
+    ship_id BIGINT NOT NULL,
+    voyage_log_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE,
+    FOREIGN KEY (voyage_log_id) REFERENCES voyage_logs(id),
+    INDEX idx_consumption_number (consumption_number),
+    INDEX idx_start_time (start_time),
+    INDEX idx_alert_level (alert_level),
+    INDEX idx_ship_id (ship_id)
+);
+
+-- 发动机运行小时记录表
+CREATE TABLE IF NOT EXISTS engine_running_hours (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    record_number VARCHAR(100),
+    engine_type VARCHAR(50),
+    engine_name VARCHAR(100),
+    previous_hours DECIMAL(18, 2),
+    current_hours DECIMAL(18, 2),
+    increment_hours DECIMAL(18, 2),
+    record_time DATETIME,
+    operator VARCHAR(100),
+    status VARCHAR(20) DEFAULT 'NORMAL',
+    description TEXT,
+    ship_id BIGINT NOT NULL,
+    fuel_consumption_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE,
+    FOREIGN KEY (fuel_consumption_id) REFERENCES fuel_consumptions(id),
+    INDEX idx_record_number (record_number),
+    INDEX idx_record_time (record_time),
+    INDEX idx_engine_type (engine_type),
+    INDEX idx_ship_id (ship_id)
+);
+
+-- 能效设置表
+CREATE TABLE IF NOT EXISTS energy_efficiency_settings (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    standard_consumption_per_nm DECIMAL(18, 4),
+    warning_threshold_percent DECIMAL(10, 2) DEFAULT 10.00,
+    alert_threshold_percent DECIMAL(10, 2) DEFAULT 20.00,
+    carbon_emission_factor DECIMAL(10, 4) DEFAULT 3.1600,
+    auto_alert_enabled BOOLEAN DEFAULT TRUE,
+    setting_type VARCHAR(50),
+    description TEXT,
+    ship_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id),
+    INDEX idx_ship_id (ship_id)
+);
+
+-- 备件分类表
+CREATE TABLE IF NOT EXISTS spare_part_categories (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    category_code VARCHAR(100) NOT NULL UNIQUE,
+    category_name VARCHAR(200) NOT NULL,
+    description TEXT,
+    sort_order INT,
+    status VARCHAR(20) DEFAULT 'ACTIVE',
+    parent_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (parent_id) REFERENCES spare_part_categories(id),
+    INDEX idx_category_code (category_code),
+    INDEX idx_sort_order (sort_order)
+);
+
+-- 备件库存表
+CREATE TABLE IF NOT EXISTS spare_part_inventories (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    part_code VARCHAR(100) NOT NULL UNIQUE,
+    part_name VARCHAR(200) NOT NULL,
+    specification VARCHAR(500),
+    model VARCHAR(200),
+    unit VARCHAR(50),
+    current_quantity DECIMAL(18, 2) DEFAULT 0,
+    reserved_quantity DECIMAL(18, 2) DEFAULT 0,
+    available_quantity DECIMAL(18, 2) DEFAULT 0,
+    minimum_stock DECIMAL(18, 2),
+    maximum_stock DECIMAL(18, 2),
+    unit_price DECIMAL(18, 2),
+    total_value DECIMAL(18, 2),
+    supplier VARCHAR(200),
+    manufacturer VARCHAR(200),
+    warranty_period VARCHAR(100),
+    last_received_date DATETIME,
+    last_issued_date DATETIME,
+    location VARCHAR(200),
+    status VARCHAR(20) DEFAULT 'ACTIVE',
+    alert_level VARCHAR(20) DEFAULT 'NORMAL',
+    description TEXT,
+    category_id BIGINT,
+    ship_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (category_id) REFERENCES spare_part_categories(id),
+    FOREIGN KEY (ship_id) REFERENCES ships(id),
+    INDEX idx_part_code (part_code),
+    INDEX idx_part_name (part_name),
+    INDEX idx_alert_level (alert_level),
+    INDEX idx_category_id (category_id),
+    INDEX idx_ship_id (ship_id)
+);
+
+-- 库存交易记录表
+CREATE TABLE IF NOT EXISTS inventory_transactions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    transaction_number VARCHAR(100) NOT NULL UNIQUE,
+    transaction_type VARCHAR(50) NOT NULL,
+    quantity DECIMAL(18, 2),
+    unit_price DECIMAL(18, 2),
+    total_amount DECIMAL(18, 2),
+    transaction_time DATETIME,
+    operator VARCHAR(100),
+    reference_number VARCHAR(100),
+    status VARCHAR(20) DEFAULT 'COMPLETED',
+    description TEXT,
+    previous_balance DECIMAL(18, 2),
+    current_balance DECIMAL(18, 2),
+    part_id BIGINT NOT NULL,
+    maintenance_plan_id BIGINT,
+    ship_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (part_id) REFERENCES spare_part_inventories(id) ON DELETE CASCADE,
+    FOREIGN KEY (maintenance_plan_id) REFERENCES maintenance_plans(id),
+    FOREIGN KEY (ship_id) REFERENCES ships(id),
+    INDEX idx_transaction_number (transaction_number),
+    INDEX idx_transaction_time (transaction_time),
+    INDEX idx_transaction_type (transaction_type),
+    INDEX idx_part_id (part_id)
+);
+
+-- 库存盘点记录表
+CREATE TABLE IF NOT EXISTS inventory_check_records (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    check_number VARCHAR(100),
+    check_type VARCHAR(50),
+    check_time DATETIME,
+    check_person VARCHAR(100),
+    system_quantity DECIMAL(18, 2),
+    actual_quantity DECIMAL(18, 2),
+    difference DECIMAL(18, 2),
+    difference_reason TEXT,
+    status VARCHAR(20) DEFAULT 'PENDING',
+    approved_by VARCHAR(100),
+    approved_time DATETIME,
+    description TEXT,
+    part_id BIGINT NOT NULL,
+    ship_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (part_id) REFERENCES spare_part_inventories(id) ON DELETE CASCADE,
+    FOREIGN KEY (ship_id) REFERENCES ships(id),
+    INDEX idx_check_number (check_number),
+    INDEX idx_check_time (check_time),
+    INDEX idx_status (status),
+    INDEX idx_part_id (part_id)
+);
+
+-- 备件使用履历表
+CREATE TABLE IF NOT EXISTS spare_part_usages (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    usage_number VARCHAR(100),
+    quantity DECIMAL(18, 2),
+    usage_time DATETIME,
+    location VARCHAR(200),
+    operator VARCHAR(100),
+    work_order_number VARCHAR(100),
+    status VARCHAR(20) DEFAULT 'INSTALLED',
+    service_life_hours DECIMAL(18, 2),
+    installed_date DATETIME,
+    removed_date DATETIME,
+    removal_reason TEXT,
+    quality_status VARCHAR(50),
+    description TEXT,
+    part_id BIGINT NOT NULL,
+    ship_id BIGINT NOT NULL,
+    maintenance_plan_id BIGINT,
+    replacement_part_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (part_id) REFERENCES spare_part_inventories(id) ON DELETE CASCADE,
+    FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE,
+    FOREIGN KEY (maintenance_plan_id) REFERENCES maintenance_plans(id),
+    FOREIGN KEY (replacement_part_id) REFERENCES spare_part_inventories(id),
+    INDEX idx_usage_number (usage_number),
+    INDEX idx_usage_time (usage_time),
+    INDEX idx_part_id (part_id),
+    INDEX idx_ship_id (ship_id)
+);
+
+-- 采购建议表
+CREATE TABLE IF NOT EXISTS purchase_suggestions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    suggestion_number VARCHAR(100),
+    suggest_time DATETIME,
+    suggested_quantity DECIMAL(18, 2),
+    suggested_reason TEXT,
+    unit_price DECIMAL(18, 2),
+    estimated_amount DECIMAL(18, 2),
+    supplier VARCHAR(200),
+    urgency VARCHAR(20) DEFAULT 'NORMAL',
+    status VARCHAR(20) DEFAULT 'PENDING',
+    expected_delivery_date DATE,
+    approved_by VARCHAR(100),
+    approved_time DATETIME,
+    description TEXT,
+    part_id BIGINT NOT NULL,
+    ship_id BIGINT,
+    maintenance_plan_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (part_id) REFERENCES spare_part_inventories(id) ON DELETE CASCADE,
+    FOREIGN KEY (ship_id) REFERENCES ships(id),
+    FOREIGN KEY (maintenance_plan_id) REFERENCES maintenance_plans(id),
+    INDEX idx_suggestion_number (suggestion_number),
+    INDEX idx_suggest_time (suggest_time),
+    INDEX idx_status (status),
+    INDEX idx_urgency (urgency),
+    INDEX idx_part_id (part_id)
+);
+
+-- 初始化备件分类数据
+INSERT INTO spare_part_categories (category_code, category_name, description, sort_order, status) VALUES
+('CAT001', '主机备件', '船舶主机相关备件', 1, 'ACTIVE'),
+('CAT002', '辅机备件', '船舶辅机相关备件', 2, 'ACTIVE'),
+('CAT003', '电气设备', '船舶电气设备及备件', 3, 'ACTIVE'),
+('CAT004', '导航设备', '船舶导航设备及备件', 4, 'ACTIVE'),
+('CAT005', '甲板设备', '船舶甲板设备及备件', 5, 'ACTIVE'),
+('CAT006', '管系阀门', '船舶管系及阀门备件', 6, 'ACTIVE'),
+('CAT007', '润滑油', '各类润滑油、油脂', 7, 'ACTIVE'),
+('CAT008', '清洁用品', '船舶清洁用品', 8, 'ACTIVE')
+ON DUPLICATE KEY UPDATE category_code=category_code;
+
+-- 初始化能效设置（默认设置）
+INSERT INTO energy_efficiency_settings (standard_consumption_per_nm, warning_threshold_percent, alert_threshold_percent, carbon_emission_factor, auto_alert_enabled, setting_type, description) VALUES
+(0.5000, 10.00, 20.00, 3.1600, TRUE, 'DEFAULT', '系统默认能效设置')
+ON DUPLICATE KEY UPDATE setting_type=setting_type;

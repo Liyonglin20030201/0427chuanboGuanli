@@ -9,6 +9,8 @@ import Maintenance from './pages/Maintenance';
 import CertificateAlert from './pages/CertificateAlert';
 import CrewAssignment from './pages/CrewAssignment';
 import VoyageLog from './pages/VoyageLog';
+import FuelManagement from './pages/FuelManagement';
+import InventoryManagement from './pages/InventoryManagement';
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -52,6 +54,8 @@ const App = () => {
                   <Route path="/certificates" element={<CertificateAlert />} />
                   <Route path="/crew" element={<CrewAssignment />} />
                   <Route path="/voyage-logs" element={<VoyageLog />} />
+                  <Route path="/fuel" element={<FuelManagement />} />
+                  <Route path="/inventory" element={<InventoryManagement />} />
                 </Routes>
               </MainLayout>
             ) : (

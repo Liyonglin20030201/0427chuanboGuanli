@@ -131,4 +131,67 @@ export const voyageLogApi = {
   delete: (id) => api.delete(`/voyage-logs/${id}`),
 };
 
+export const fuelApi = {
+  getRefuels: (params) => api.get('/fuel/refuels', { params }),
+  getRefuelsByShipId: (shipId) => api.get(`/fuel/refuels/ship/${shipId}`),
+  getRefuelById: (id) => api.get(`/fuel/refuels/${id}`),
+  createRefuel: (shipId, data) => api.post(`/fuel/refuels/ship/${shipId}`, data),
+  updateRefuel: (id, data) => api.put(`/fuel/refuels/${id}`, data),
+  deleteRefuel: (id) => api.delete(`/fuel/refuels/${id}`),
+
+  getConsumptions: (params) => api.get('/fuel/consumptions', { params }),
+  getConsumptionsByShipId: (shipId) => api.get(`/fuel/consumptions/ship/${shipId}`),
+  getAbnormalConsumptions: () => api.get('/fuel/consumptions/abnormal'),
+  getConsumptionById: (id) => api.get(`/fuel/consumptions/${id}`),
+  createConsumption: (shipId, data) => api.post(`/fuel/consumptions/ship/${shipId}`, data),
+  deleteConsumption: (id) => api.delete(`/fuel/consumptions/${id}`),
+
+  getRunningHours: (params) => api.get('/fuel/running-hours', { params }),
+  getRunningHoursByShipId: (shipId) => api.get(`/fuel/running-hours/ship/${shipId}`),
+  getRunningHoursById: (id) => api.get(`/fuel/running-hours/${id}`),
+  createRunningHours: (shipId, data) => api.post(`/fuel/running-hours/ship/${shipId}`, data),
+  deleteRunningHours: (id) => api.delete(`/fuel/running-hours/${id}`),
+
+  getSettingsByShipId: (shipId) => api.get(`/fuel/settings/ship/${shipId}`),
+  createSettings: (shipId, data) => api.post(`/fuel/settings/ship/${shipId}`, data),
+
+  getEfficiencyReport: (shipId, params) => api.get(`/fuel/report/ship/${shipId}`, { params }),
+};
+
+export const inventoryApi = {
+  getCategories: () => api.get('/inventory/categories'),
+  getCategoryById: (id) => api.get(`/inventory/categories/${id}`),
+  createCategory: (data, params) => api.post('/inventory/categories', data, { params }),
+  updateCategory: (id, data, params) => api.put(`/inventory/categories/${id}`, data, { params }),
+  deleteCategory: (id) => api.delete(`/inventory/categories/${id}`),
+
+  getSpareParts: (params) => api.get('/inventory/spare-parts', { params }),
+  getSparePartsByShipId: (shipId) => api.get(`/inventory/spare-parts/ship/${shipId}`),
+  getLowStockItems: () => api.get('/inventory/spare-parts/low-stock'),
+  searchSpareParts: (keyword) => api.get('/inventory/spare-parts/search', { params: { keyword } }),
+  getSparePartById: (id) => api.get(`/inventory/spare-parts/${id}`),
+  createSparePart: (data, params) => api.post('/inventory/spare-parts', data, { params }),
+  updateSparePart: (id, data, params) => api.put(`/inventory/spare-parts/${id}`, data, { params }),
+  deleteSparePart: (id) => api.delete(`/inventory/spare-parts/${id}`),
+
+  processStockIn: (data, params) => api.post('/inventory/transactions/in', data, { params }),
+  processStockOut: (data, params) => api.post('/inventory/transactions/out', data, { params }),
+  getTransactions: (params) => api.get('/inventory/transactions', { params }),
+  getTransactionsByPartId: (partId) => api.get(`/inventory/transactions/part/${partId}`),
+  getTransactionById: (id) => api.get(`/inventory/transactions/${id}`),
+
+  getPurchaseSuggestions: (params) => api.get('/inventory/purchase-suggestions', { params }),
+  getPendingSuggestions: () => api.get('/inventory/purchase-suggestions/pending'),
+  getSuggestionById: (id) => api.get(`/inventory/purchase-suggestions/${id}`),
+  approveSuggestion: (id, approvedBy) => api.post(`/inventory/purchase-suggestions/${id}/approve`, null, { params: { approvedBy } }),
+  rejectSuggestion: (id, reason) => api.post(`/inventory/purchase-suggestions/${id}/reject`, null, { params: { reason } }),
+
+  createCheckRecord: (data, params) => api.post('/inventory/check-records', data, { params }),
+  approveCheckRecord: (id, approvedBy) => api.post(`/inventory/check-records/${id}/approve`, null, { params: { approvedBy } }),
+  getCheckRecordsByPartId: (partId) => api.get(`/inventory/check-records/part/${partId}`),
+
+  getUsageHistoryByPartId: (partId) => api.get(`/inventory/usage-history/part/${partId}`),
+  getUsageHistoryByShipId: (shipId) => api.get(`/inventory/usage-history/ship/${shipId}`),
+};
+
 export default api;
