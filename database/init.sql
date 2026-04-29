@@ -708,3 +708,114 @@ INSERT INTO weather_alert_settings (setting_name, wind_speed_threshold, wave_hei
 ('低能见度预警', NULL, NULL, 2.00, NULL, 'WARNING', TRUE, '能见度低于2海里触发预警'),
 ('台风预警', NULL, NULL, NULL, 200.00, 'CRITICAL', TRUE, '台风距离船舶200海里内触发预警')
 ON DUPLICATE KEY UPDATE setting_name=setting_name;
+
+-- 安全检查表
+CREATE TABLE IF NOT EXISTS safety_inspections (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    inspection_number VARCHAR(100) NOT NULL UNIQUE,
+    inspection_type VARCHAR(50),
+    inspection_date DATE,
+    inspection_agency VARCHAR(200),
+    inspection_location VARCHAR(200),
+    inspector_name VARCHAR(100),
+    overall_result VARCHAR(50),
+    total_defects INT DEFAULT 0,
+    critical_defects INT DEFAULT 0,
+    major_defects INT DEFAULT 0,
+    minor_defects INT DEFAULT 0,
+    next_inspection_date DATE,
+    certificate_number VARCHAR(100),
+    issue_date DATE,
+    expiry_date DATE,
+    status VARCHAR(20) DEFAULT 'OPEN',
+    description TEXT,
+    remark TEXT,
+    ship_id BIGINT NOT NULL,
+    assigned_to BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE,
+    FOREIGN KEY (assigned_to) REFERENCES crew_members(id),
+    INDEX idx_inspection_number (inspection_number),
+    INDEX idx_inspection_type (inspection_type),
+    INDEX idx_inspection_date (inspection_date),
+    INDEX idx_status (status),
+    INDEX idx_ship_id (ship_id),
+    INDEX idx_next_inspection_date (next_inspection_date),
+    INDEX idx_expiry_date (expiry_date)
+);
+
+-- 检查缺陷表
+CREATE TABLE IF NOT EXISTS inspection_defects (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    defect_code VARCHAR(100) UNIQUE,
+    defect_severity VARCHAR(20),
+    defect_category VARCHAR(100),
+    defect_location VARCHAR(200),
+    defect_description TEXT,
+    requirement TEXT,
+    discovery_date DATE,
+    rectification_deadline DATE,
+    rectification_date DATE,
+    status VARCHAR(20) DEFAULT 'OPEN',
+    progress_percent INT DEFAULT 0,
+    rectification_method TEXT,
+    rectification_cost DECIMAL(18, 2),
+    verify_result VARCHAR(50),
+    verify_date DATE,
+    verify_remark TEXT,
+    remark TEXT,
+    inspection_id BIGINT NOT NULL,
+    assigned_to BIGINT,
+    ship_id BIGINT NOT NULL,
+    is_overdue BOOLEAN DEFAULT FALSE,
+    days_remaining INT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (inspection_id) REFERENCES safety_inspections(id) ON DELETE CASCADE,
+    FOREIGN KEY (assigned_to) REFERENCES crew_members(id),
+    FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE,
+    INDEX idx_defect_code (defect_code),
+    INDEX idx_defect_severity (defect_severity),
+    INDEX idx_status (status),
+    INDEX idx_rectification_deadline (rectification_deadline),
+    INDEX idx_inspection_id (inspection_id),
+    INDEX idx_ship_id (ship_id),
+    INDEX idx_is_overdue (is_overdue)
+);
+
+-- 缺陷附件表
+CREATE TABLE IF NOT EXISTS defect_attachments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    file_name VARCHAR(255),
+    original_file_name VARCHAR(255),
+    file_path VARCHAR(500),
+    file_type VARCHAR(50),
+    file_size BIGINT,
+    attachment_type VARCHAR(50),
+    description VARCHAR(500),
+    uploaded_by VARCHAR(100),
+    defect_id BIGINT NOT NULL,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (defect_id) REFERENCES inspection_defects(id) ON DELETE CASCADE,
+    INDEX idx_defect_id (defect_id)
+);
+
+-- 缺陷整改日志表
+CREATE TABLE IF NOT EXISTS defect_rectification_logs (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    log_type VARCHAR(50),
+    log_date DATE,
+    progress_percent INT,
+    content TEXT,
+    action_taken TEXT,
+    next_steps TEXT,
+    recorded_by VARCHAR(100),
+    defect_id BIGINT NOT NULL,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (defect_id) REFERENCES inspection_defects(id) ON DELETE CASCADE,
+    INDEX idx_defect_id (defect_id),
+    INDEX idx_log_date (log_date)
+);

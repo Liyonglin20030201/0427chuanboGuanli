@@ -18,6 +18,8 @@ import {
   InboxOutlined,
   ScheduleOutlined,
   ThunderboltOutlined,
+  SafetyCertificateOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
 import { certificateApi, maintenanceApi } from '../utils/api';
 
@@ -134,6 +136,12 @@ const MainLayout = ({ children, onLogout }) => {
       icon: <ThunderboltOutlined />,
       label: '气象与海况预警',
       onClick: () => navigate('/weather'),
+    },
+    {
+      key: '/safety-inspections',
+      icon: <WarningOutlined />,
+      label: '安全检查与缺陷整改',
+      onClick: () => navigate('/safety-inspections'),
     },
   ];
 

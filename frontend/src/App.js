@@ -13,6 +13,7 @@ import FuelManagement from './pages/FuelManagement';
 import InventoryManagement from './pages/InventoryManagement';
 import VoyagePlanManagement from './pages/VoyagePlanManagement';
 import WeatherAlert from './pages/WeatherAlert';
+import SafetyInspectionManagement from './pages/SafetyInspectionManagement';
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -60,6 +61,7 @@ const App = () => {
                   <Route path="/fuel" element={<FuelManagement />} />
                   <Route path="/inventory" element={<InventoryManagement />} />
                   <Route path="/weather" element={<WeatherAlert />} />
+                  <Route path="/safety-inspections" element={<SafetyInspectionManagement />} />
                 </Routes>
               </MainLayout>
             ) : (

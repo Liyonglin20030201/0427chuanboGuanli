@@ -248,4 +248,52 @@ export const weatherApi = {
   getStatistics: (shipId, startTime, endTime) => api.get('/weather/statistics', { params: { shipId, startTime, endTime } }),
 };
 
+export const safetyInspectionApi = {
+  getAll: () => api.get('/safety-inspections'),
+  getById: (id) => api.get(`/safety-inspections/${id}`),
+  getByShipId: (shipId) => api.get(`/safety-inspections/ship/${shipId}`),
+  getByType: (type) => api.get(`/safety-inspections/type/${type}`),
+  getByStatus: (status) => api.get(`/safety-inspections/status/${status}`),
+  getByNumber: (number) => api.get(`/safety-inspections/number/${number}`),
+  getUpcoming: (daysAhead) => api.get('/safety-inspections/upcoming', { params: { daysAhead } }),
+  getExpiringCertificates: (daysAhead) => api.get('/safety-inspections/expiring-certificates', { params: { daysAhead } }),
+  create: (shipId, data) => api.post(`/safety-inspections/ship/${shipId}`, data),
+  update: (id, data) => api.put(`/safety-inspections/${id}`, data),
+  delete: (id) => api.delete(`/safety-inspections/${id}`),
+
+  getDefects: (inspectionId) => api.get(`/safety-inspections/${inspectionId}/defects`),
+  addDefect: (inspectionId, data) => api.post(`/safety-inspections/${inspectionId}/defects`, data),
+  updateDefect: (defectId, data) => api.put(`/safety-inspections/defects/${defectId}`, data),
+  updateDefectProgress: (defectId, data) => api.put(`/safety-inspections/defects/${defectId}/progress`, data),
+  verifyDefect: (defectId, data) => api.put(`/safety-inspections/defects/${defectId}/verify`, data),
+  deleteDefect: (defectId) => api.delete(`/safety-inspections/defects/${defectId}`),
+  getOpenDefectsByShip: (shipId) => api.get(`/safety-inspections/defects/ship/${shipId}/open`),
+  getOverdueDefects: () => api.get('/safety-inspections/defects/overdue'),
+  getOverdueDefectsByShip: (shipId) => api.get(`/safety-inspections/defects/overdue/ship/${shipId}`),
+  getUpcomingDeadlines: (daysAhead) => api.get('/safety-inspections/defects/upcoming-deadlines', { params: { daysAhead } }),
+  getDefectLogs: (defectId) => api.get(`/safety-inspections/defects/${defectId}/logs`),
+  addDefectLog: (defectId, data) => api.post(`/safety-inspections/defects/${defectId}/logs`, data),
+
+  getStatistics: () => api.get('/safety-inspections/statistics'),
+  getStatisticsByShip: (shipId) => api.get(`/safety-inspections/statistics/ship/${shipId}`),
+};
+
+export const dashboardApi = {
+  getOverview: () => api.get('/dashboard/overview'),
+  getCertificateStatus: () => api.get('/dashboard/certificates'),
+  getExpiringCertificates: (days) => api.get('/dashboard/certificates/expiring', { params: { days } }),
+  getMaintenanceStats: () => api.get('/dashboard/maintenance'),
+  getCrewStats: () => api.get('/dashboard/crew'),
+  getFuelTrend: (startDate, endDate) => api.get('/dashboard/fuel-trend', { params: { startDate, endDate } }),
+  getVoyageStats: (startDate, endDate) => api.get('/dashboard/voyages', { params: { startDate, endDate } }),
+  getSafetyDefectStats: () => api.get('/dashboard/safety-defects'),
+  getHealthScore: () => api.get('/dashboard/health-score'),
+  getShipsStatus: () => api.get('/dashboard/ships-status'),
+  getAll: () => api.get('/dashboard/all'),
+
+  getExpiringCertificatesReport: (days) => api.get('/dashboard/reports/certificates-expiring', { params: { days } }),
+  getFuelMonthlyReport: (startDate, endDate) => api.get('/dashboard/reports/fuel-monthly', { params: { startDate, endDate } }),
+  getDefectsSummaryReport: () => api.get('/dashboard/reports/defects-summary'),
+};
+
 export default api;
