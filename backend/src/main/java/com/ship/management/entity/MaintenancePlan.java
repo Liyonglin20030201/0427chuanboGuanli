@@ -3,6 +3,8 @@ package com.ship.management.entity;
 import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "maintenance_plans")
@@ -49,6 +51,9 @@ public class MaintenancePlan {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ship_id", nullable = false)
     private Ship ship;
+
+    @OneToMany(mappedBy = "maintenancePlan", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<MaintenancePlanSparePart> spareParts = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
@@ -214,5 +219,23 @@ public class MaintenancePlan {
 
     public void setShip(Ship ship) {
         this.ship = ship;
+    }
+
+    public List<MaintenancePlanSparePart> getSpareParts() {
+        return spareParts;
+    }
+
+    public void setSpareParts(List<MaintenancePlanSparePart> spareParts) {
+        this.spareParts = spareParts;
+    }
+
+    public void addSparePart(MaintenancePlanSparePart sparePart) {
+        spareParts.add(sparePart);
+        sparePart.setMaintenancePlan(this);
+    }
+
+    public void removeSparePart(MaintenancePlanSparePart sparePart) {
+        spareParts.remove(sparePart);
+        sparePart.setMaintenancePlan(null);
     }
 }

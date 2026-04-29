@@ -148,6 +148,23 @@ CREATE TABLE IF NOT EXISTS maintenance_plans (
     INDEX idx_status (status)
 );
 
+-- 维修计划-备件关联表
+CREATE TABLE IF NOT EXISTS maintenance_plan_spare_parts (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    required_quantity DECIMAL(18, 2),
+    actual_used_quantity DECIMAL(18, 2),
+    status VARCHAR(20) DEFAULT 'PENDING',
+    description TEXT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    maintenance_plan_id BIGINT NOT NULL,
+    spare_part_id BIGINT NOT NULL,
+    FOREIGN KEY (maintenance_plan_id) REFERENCES maintenance_plans(id) ON DELETE CASCADE,
+    FOREIGN KEY (spare_part_id) REFERENCES spare_part_inventories(id) ON DELETE CASCADE,
+    INDEX idx_maintenance_plan_id (maintenance_plan_id),
+    INDEX idx_spare_part_id (spare_part_id)
+);
+
 -- 航行日志表
 CREATE TABLE IF NOT EXISTS voyage_logs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

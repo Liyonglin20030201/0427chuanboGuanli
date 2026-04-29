@@ -120,6 +120,11 @@ export const maintenanceApi = {
   update: (id, data) => api.put(`/maintenance/${id}`, data),
   complete: (id, data) => api.put(`/maintenance/${id}/complete`, data),
   delete: (id) => api.delete(`/maintenance/${id}`),
+
+  getSpareParts: (planId) => api.get(`/maintenance/${planId}/spare-parts`),
+  addSparePart: (planId, data) => api.post(`/maintenance/${planId}/spare-parts`, data),
+  removeSparePart: (planId, itemId) => api.delete(`/maintenance/${planId}/spare-parts/${itemId}`),
+  updateSparePartQuantity: (planId, itemId, data) => api.put(`/maintenance/${planId}/spare-parts/${itemId}`, data),
 };
 
 export const voyageLogApi = {

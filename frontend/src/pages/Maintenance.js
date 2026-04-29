@@ -14,9 +14,12 @@ import {
   Card,
   Tag,
   Tabs,
+  Divider,
+  Descriptions,
+  Alert,
 } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, CheckCircleOutlined } from '@ant-design/icons';
-import { maintenanceApi, shipApi } from '../utils/api';
+import { PlusOutlined, EditOutlined, DeleteOutlined, CheckCircleOutlined, InboxOutlined } from '@ant-design/icons';
+import { maintenanceApi, shipApi, inventoryApi } from '../utils/api';
 import dayjs from 'dayjs';
 
 const { TabPane } = Tabs;
@@ -26,13 +29,17 @@ const { Option } = Select;
 const Maintenance = () => {
   const [plans, setPlans] = useState([]);
   const [ships, setShips] = useState([]);
+  const [spareParts, setSpareParts] = useState([]);
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [completeModalVisible, setCompleteModalVisible] = useState(false);
+  const [planSparePartsModalVisible, setPlanSparePartsModalVisible] = useState(false);
   const [editPlan, setEditPlan] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [planSpareParts, setPlanSpareParts] = useState([]);
   const [form] = Form.useForm();
   const [completeForm] = Form.useForm();
+  const [addSparePartForm] = Form.useForm();
 
   useEffect(() => {
     fetchData();
@@ -41,10 +48,12 @@ const Maintenance = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [shipList] = await Promise.all([
+      const [shipList, sparePartList] = await Promise.all([
         shipApi.getAllList(),
+        inventoryApi.getSpareParts({ page: 0, size: 1000 }),
       ]);
       setShips(shipList || []);
+      setSpareParts(sparePartList.data || []);
     } catch (error) {
       message.error('获取数据失败');
     } finally {
@@ -58,6 +67,16 @@ const Maintenance = () => {
       setPlans(response || []);
     } catch (error) {
       message.error('获取维修保养计划失败');
+    }
+  };
+
+  const fetchPlanSpareParts = async (planId) => {
+    try {
+      const data = await maintenanceApi.getSpareParts(planId);
+      setPlanSpareParts(data || []);
+    } catch (error) {
+      console.error('获取计划备件失败:', error);
+      setPlanSpareParts([]);
     }
   };
 
@@ -119,6 +138,7 @@ const Maintenance = () => {
   const handleComplete = (record) => {
     setSelectedPlan(record.id);
     completeForm.resetFields();
+    fetchPlanSpareParts(record.id);
     setCompleteModalVisible(true);
   };
 
@@ -129,13 +149,46 @@ const Maintenance = () => {
       setCompleteModalVisible(false);
       fetchPlans(editPlan?.ship?.id || selectedPlan);
     } catch (error) {
-      message.error('操作失败');
+      const errorMessage = error.response?.data?.message || error.message || '操作失败';
+      message.error(errorMessage);
     }
   };
 
   const handleShipChange = (shipId) => {
     setSelectedPlan(shipId);
     fetchPlans(shipId);
+  };
+
+  const handleManageSpareParts = (record) => {
+    setSelectedPlan(record.id);
+    fetchPlanSpareParts(record.id);
+    addSparePartForm.resetFields();
+    setPlanSparePartsModalVisible(true);
+  };
+
+  const handleAddSparePart = async (values) => {
+    try {
+      await maintenanceApi.addSparePart(selectedPlan, {
+        sparePartId: values.sparePartId,
+        requiredQuantity: values.requiredQuantity,
+        description: values.description,
+      });
+      message.success('添加备件成功');
+      addSparePartForm.resetFields();
+      fetchPlanSpareParts(selectedPlan);
+    } catch (error) {
+      message.error('添加备件失败');
+    }
+  };
+
+  const handleRemoveSparePart = async (itemId) => {
+    try {
+      await maintenanceApi.removeSparePart(selectedPlan, itemId);
+      message.success('移除备件成功');
+      fetchPlanSpareParts(selectedPlan);
+    } catch (error) {
+      message.error('移除备件失败');
+    }
   };
 
   const columns = [
@@ -195,7 +248,14 @@ const Maintenance = () => {
       title: '操作',
       key: 'action',
       render: (_, record) => (
-        <Space size="small">
+        <Space size="small" wrap>
+          <Button
+            type="link"
+            icon={<InboxOutlined />}
+            onClick={() => handleManageSpareParts(record)}
+          >
+            备件
+          </Button>
           <Button
             type="link"
             icon={<EditOutlined />}
@@ -224,6 +284,72 @@ const Maintenance = () => {
             </Button>
           </Popconfirm>
         </Space>
+      ),
+    },
+  ];
+
+  const planSparePartColumns = [
+    {
+      title: '备件编码',
+      dataIndex: 'sparePart',
+      key: 'partCode',
+      render: (sparePart) => sparePart?.partCode || '-',
+    },
+    {
+      title: '备件名称',
+      dataIndex: 'sparePart',
+      key: 'partName',
+      render: (sparePart) => sparePart?.partName || '-',
+    },
+    {
+      title: '规格型号',
+      dataIndex: 'sparePart',
+      key: 'specification',
+      render: (sparePart) => sparePart?.specification || '-',
+    },
+    {
+      title: '当前可用库存',
+      dataIndex: 'sparePart',
+      key: 'availableQuantity',
+      render: (sparePart) => (
+        <span style={{
+          color: sparePart?.availableQuantity < (sparePart?.minimumStock || 0) ? '#ff4d4f' : '#000'
+        }}>
+          {sparePart?.availableQuantity || 0}
+        </span>
+      ),
+    },
+    {
+      title: '需要数量',
+      dataIndex: 'requiredQuantity',
+      key: 'requiredQuantity',
+      render: (text) => <strong>{text}</strong>,
+    },
+    {
+      title: '状态',
+      key: 'stockStatus',
+      render: (_, record) => {
+        const available = record.sparePart?.availableQuantity || 0;
+        const required = record.requiredQuantity || 0;
+        if (available >= required) {
+          return <Tag color="green">库存充足</Tag>;
+        } else {
+          return <Tag color="red">库存不足</Tag>;
+        }
+      },
+    },
+    {
+      title: '操作',
+      key: 'action',
+      render: (_, record) => (
+        <Popconfirm
+          title="确定要移除这个备件吗？"
+          onConfirm={() => handleRemoveSparePart(record.id)}
+          okText="确定"
+          cancelText="取消"
+        >
+          <Button type="link" danger>移除</Button>
+        </Popconfirm>
       ),
     },
   ];
@@ -398,12 +524,140 @@ const Maintenance = () => {
       </Modal>
 
       <Modal
+        title="管理备件清单"
+        open={planSparePartsModalVisible}
+        onCancel={() => setPlanSparePartsModalVisible(false)}
+        footer={null}
+        width={900}
+      >
+        <Card type="inner" title="添加备件">
+          <Form
+            form={addSparePartForm}
+            layout="inline"
+            onFinish={handleAddSparePart}
+          >
+            <Form.Item
+              name="sparePartId"
+              label="选择备件"
+              rules={[{ required: true, message: '请选择备件' }]}
+            >
+              <Select
+                placeholder="请选择备件"
+                style={{ width: 250 }}
+                showSearch
+                optionFilterProp="children"
+              >
+                {spareParts.map(part => (
+                  <Option key={part.id} value={part.id}>
+                    {part.partName} ({part.partCode}) - 库存: {part.availableQuantity}
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
+            <Form.Item
+              name="requiredQuantity"
+              label="需要数量"
+              rules={[{ required: true, message: '请输入数量' }]}
+            >
+              <InputNumber min={0.01} precision={2} />
+            </Form.Item>
+            <Form.Item
+              name="description"
+              label="备注"
+            >
+              <Input placeholder="备注" />
+            </Form.Item>
+            <Form.Item>
+              <Button type="primary" htmlType="submit" icon={<PlusOutlined />}>
+                添加
+              </Button>
+            </Form.Item>
+          </Form>
+        </Card>
+
+        <Divider />
+
+        <Table
+          columns={planSparePartColumns}
+          dataSource={planSpareParts}
+          rowKey="id"
+          pagination={false}
+          size="small"
+        />
+
+        <Divider />
+
+        <Alert
+          message="提示"
+          description="完成保养计划时，系统会自动检查备件库存是否充足。如果库存不足，将无法完成计划。"
+          type="info"
+          showIcon
+        />
+      </Modal>
+
+      <Modal
         title="完成保养计划"
         open={completeModalVisible}
         onCancel={() => setCompleteModalVisible(false)}
         footer={null}
-        width={500}
+        width={800}
       >
+        {planSpareParts.length > 0 && (
+          <>
+            <Alert
+              message="该计划关联的备件清单"
+              type="warning"
+              showIcon
+              style={{ marginBottom: '16px' }}
+            />
+            <Table
+              columns={[
+                {
+                  title: '备件名称',
+                  dataIndex: 'sparePart',
+                  key: 'partName',
+                  render: (sparePart) => sparePart?.partName || '-',
+                },
+                {
+                  title: '可用库存',
+                  dataIndex: 'sparePart',
+                  key: 'availableQuantity',
+                  render: (sparePart) => (
+                    <span style={{
+                      color: sparePart?.availableQuantity < (sparePart?.minimumStock || 0) ? '#ff4d4f' : '#000'
+                    }}>
+                      {sparePart?.availableQuantity || 0}
+                    </span>
+                  ),
+                },
+                {
+                  title: '需要数量',
+                  dataIndex: 'requiredQuantity',
+                  key: 'requiredQuantity',
+                },
+                {
+                  title: '状态',
+                  key: 'status',
+                  render: (_, record) => {
+                    const available = record.sparePart?.availableQuantity || 0;
+                    const required = record.requiredQuantity || 0;
+                    if (available >= required) {
+                      return <Tag color="green">库存充足</Tag>;
+                    } else {
+                      return <Tag color="red">库存不足</Tag>;
+                    }
+                  },
+                },
+              ]}
+              dataSource={planSpareParts}
+              rowKey="id"
+              pagination={false}
+              size="small"
+            />
+            <Divider />
+          </>
+        )}
+
         <Form
           form={completeForm}
           layout="vertical"
@@ -416,9 +670,24 @@ const Maintenance = () => {
           >
             <TextArea rows={4} placeholder="请描述保养结果..." />
           </Form.Item>
+
+          {planSpareParts.some(item => (item.sparePart?.availableQuantity || 0) < (item.requiredQuantity || 0)) && (
+            <Alert
+              message="警告：部分备件库存不足，无法完成保养计划。"
+              description="请先补充备件库存，或者减少需要的数量。"
+              type="error"
+              showIcon
+              style={{ marginBottom: '16px' }}
+            />
+          )}
+
           <Form.Item>
             <Space>
-              <Button type="primary" htmlType="submit">
+              <Button
+                type="primary"
+                htmlType="submit"
+                disabled={planSpareParts.some(item => (item.sparePart?.availableQuantity || 0) < (item.requiredQuantity || 0))}
+              >
                 确认完成
               </Button>
               <Button onClick={() => setCompleteModalVisible(false)}>
