@@ -1,0 +1,197 @@
+import axios from 'axios';
+import { message } from 'antd';
+
+const API_BASE_URL = 'http://localhost:8080/api';
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 10000,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem('token');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => {
+    return Promise.reject(error);
+  }
+);
+
+api.interceptors.response.use(
+  (response) => {
+    return response.data;
+  },
+  (error) => {
+    console.error('API请求错误:', error);
+    const { response } = error;
+    if (response) {
+      console.error('错误响应数据:', response.data);
+      switch (response.status) {
+        case 401:
+          message.error('登录已过期，请重新登录');
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          window.location.href = '/login';
+          break;
+        case 403:
+          message.error('没有权限访问该资源');
+          break;
+        case 404:
+          message.error('请求的资源不存在');
+          break;
+        case 500:
+          message.error('服务器内部错误');
+          break;
+        default:
+          message.error(response.data?.message || '请求失败');
+      }
+    } else {
+      message.error('网络错误，请稍后重试');
+    }
+    return Promise.reject(error);
+  }
+);
+
+export const authApi = {
+  login: (data) => api.post('/auth/login', data),
+  register: (data) => api.post('/auth/register', data),
+  getCurrentUser: () => api.get('/auth/me'),
+};
+
+export const shipApi = {
+  getAll: (params) => api.get('/ships', { params }),
+  getAllList: () => api.get('/ships/all'),
+  getById: (id) => api.get(`/ships/${id}`),
+  create: (data) => api.post('/ships', data),
+  update: (id, data) => api.put(`/ships/${id}`, data),
+  delete: (id) => api.delete(`/ships/${id}`),
+};
+
+export const certificateApi = {
+  getByShipId: (shipId) => api.get(`/certificates/ship/${shipId}`),
+  getById: (id) => api.get(`/certificates/${id}`),
+  create: (shipId, data) => api.post(`/certificates/ship/${shipId}`, data),
+  update: (id, data) => api.put(`/certificates/${id}`, data),
+  delete: (id) => api.delete(`/certificates/${id}`),
+  uploadAttachment: (id, formData) => api.post(`/certificates/${id}/upload`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }),
+  getExpiring: (days) => api.get(`/certificates/expiring/${days}`),
+  getExpired: () => api.get('/certificates/expired'),
+};
+
+export const shipStatusApi = {
+  getAll: () => api.get('/status'),
+  getByShipId: (shipId) => api.get(`/status/ship/${shipId}`),
+  update: (shipId, data) => api.put(`/status/ship/${shipId}`, data),
+};
+
+export const crewApi = {
+  getAll: (params) => api.get('/crew', { params }),
+  getAllList: () => api.get('/crew/all'),
+  getById: (id) => api.get(`/crew/${id}`),
+  create: (data) => api.post('/crew', data),
+  update: (id, data) => api.put(`/crew/${id}`, data),
+  delete: (id) => api.delete(`/crew/${id}`),
+};
+
+export const assignmentApi = {
+  getByShipId: (shipId) => api.get(`/assignments/ship/${shipId}`),
+  getActiveByShipId: (shipId) => api.get(`/assignments/ship/${shipId}/active`),
+  getByCrewId: (crewId) => api.get(`/assignments/crew/${crewId}`),
+  getById: (id) => api.get(`/assignments/${id}`),
+  create: (params, data) => api.post('/assignments', data, { params }),
+  update: (id, data) => api.put(`/assignments/${id}`, data),
+  delete: (id) => api.delete(`/assignments/${id}`),
+};
+
+export const maintenanceApi = {
+  getByShipId: (shipId) => api.get(`/maintenance/ship/${shipId}`),
+  getById: (id) => api.get(`/maintenance/${id}`),
+  getUpcoming: (days) => api.get(`/maintenance/upcoming/${days}`),
+  create: (shipId, data) => api.post(`/maintenance/ship/${shipId}`, data),
+  update: (id, data) => api.put(`/maintenance/${id}`, data),
+  complete: (id, data) => api.put(`/maintenance/${id}/complete`, data),
+  delete: (id) => api.delete(`/maintenance/${id}`),
+};
+
+export const voyageLogApi = {
+  getAll: (params) => api.get('/voyage-logs', { params }),
+  getByShipId: (shipId) => api.get(`/voyage-logs/ship/${shipId}`),
+  getById: (id) => api.get(`/voyage-logs/${id}`),
+  create: (shipId, data) => api.post(`/voyage-logs/ship/${shipId}`, data),
+  update: (id, data) => api.put(`/voyage-logs/${id}`, data),
+  delete: (id) => api.delete(`/voyage-logs/${id}`),
+};
+
+export const fuelApi = {
+  getRefuels: (params) => api.get('/fuel/refuels', { params }),
+  getRefuelsByShipId: (shipId) => api.get(`/fuel/refuels/ship/${shipId}`),
+  getRefuelById: (id) => api.get(`/fuel/refuels/${id}`),
+  createRefuel: (shipId, data) => api.post(`/fuel/refuels/ship/${shipId}`, data),
+  updateRefuel: (id, data) => api.put(`/fuel/refuels/${id}`, data),
+  deleteRefuel: (id) => api.delete(`/fuel/refuels/${id}`),
+
+  getConsumptions: (params) => api.get('/fuel/consumptions', { params }),
+  getConsumptionsByShipId: (shipId) => api.get(`/fuel/consumptions/ship/${shipId}`),
+  getAbnormalConsumptions: () => api.get('/fuel/consumptions/abnormal'),
+  getConsumptionById: (id) => api.get(`/fuel/consumptions/${id}`),
+  createConsumption: (shipId, data) => api.post(`/fuel/consumptions/ship/${shipId}`, data),
+  deleteConsumption: (id) => api.delete(`/fuel/consumptions/${id}`),
+
+  getRunningHours: (params) => api.get('/fuel/running-hours', { params }),
+  getRunningHoursByShipId: (shipId) => api.get(`/fuel/running-hours/ship/${shipId}`),
+  getRunningHoursById: (id) => api.get(`/fuel/running-hours/${id}`),
+  createRunningHours: (shipId, data) => api.post(`/fuel/running-hours/ship/${shipId}`, data),
+  deleteRunningHours: (id) => api.delete(`/fuel/running-hours/${id}`),
+
+  getSettingsByShipId: (shipId) => api.get(`/fuel/settings/ship/${shipId}`),
+  createSettings: (shipId, data) => api.post(`/fuel/settings/ship/${shipId}`, data),
+
+  getEfficiencyReport: (shipId, params) => api.get(`/fuel/report/ship/${shipId}`, { params }),
+};
+
+export const inventoryApi = {
+  getCategories: () => api.get('/inventory/categories'),
+  getCategoryById: (id) => api.get(`/inventory/categories/${id}`),
+  createCategory: (data, params) => api.post('/inventory/categories', data, { params }),
+  updateCategory: (id, data, params) => api.put(`/inventory/categories/${id}`, data, { params }),
+  deleteCategory: (id) => api.delete(`/inventory/categories/${id}`),
+
+  getSpareParts: (params) => api.get('/inventory/spare-parts', { params }),
+  getSparePartsByShipId: (shipId) => api.get(`/inventory/spare-parts/ship/${shipId}`),
+  getLowStockItems: () => api.get('/inventory/spare-parts/low-stock'),
+  searchSpareParts: (keyword) => api.get('/inventory/spare-parts/search', { params: { keyword } }),
+  getSparePartById: (id) => api.get(`/inventory/spare-parts/${id}`),
+  createSparePart: (data, params) => api.post('/inventory/spare-parts', data, { params }),
+  updateSparePart: (id, data, params) => api.put(`/inventory/spare-parts/${id}`, data, { params }),
+  deleteSparePart: (id) => api.delete(`/inventory/spare-parts/${id}`),
+
+  processStockIn: (data, params) => api.post('/inventory/transactions/in', data, { params }),
+  processStockOut: (data, params) => api.post('/inventory/transactions/out', data, { params }),
+  getTransactions: (params) => api.get('/inventory/transactions', { params }),
+  getTransactionsByPartId: (partId) => api.get(`/inventory/transactions/part/${partId}`),
+  getTransactionById: (id) => api.get(`/inventory/transactions/${id}`),
+
+  getPurchaseSuggestions: (params) => api.get('/inventory/purchase-suggestions', { params }),
+  getPendingSuggestions: () => api.get('/inventory/purchase-suggestions/pending'),
+  getSuggestionById: (id) => api.get(`/inventory/purchase-suggestions/${id}`),
+  approveSuggestion: (id, approvedBy) => api.post(`/inventory/purchase-suggestions/${id}/approve`, null, { params: { approvedBy } }),
+  rejectSuggestion: (id, reason) => api.post(`/inventory/purchase-suggestions/${id}/reject`, null, { params: { reason } }),
+
+  createCheckRecord: (data, params) => api.post('/inventory/check-records', data, { params }),
+  approveCheckRecord: (id, approvedBy) => api.post(`/inventory/check-records/${id}/approve`, null, { params: { approvedBy } }),
+  getCheckRecordsByPartId: (partId) => api.get(`/inventory/check-records/part/${partId}`),
+
+  getUsageHistoryByPartId: (partId) => api.get(`/inventory/usage-history/part/${partId}`),
+  getUsageHistoryByShipId: (shipId) => api.get(`/inventory/usage-history/ship/${shipId}`),
+};
+
+export default api;
