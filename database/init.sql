@@ -210,6 +210,30 @@ CREATE TABLE IF NOT EXISTS ship_status (
     INDEX idx_ship_id (ship_id)
 );
 
+-- 船舶状态历史记录表（用于轨迹回放和航次分析）
+CREATE TABLE IF NOT EXISTS ship_status_history (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    latitude DECIMAL(10, 6),
+    longitude DECIMAL(10, 6),
+    location VARCHAR(200),
+    speed DECIMAL(10, 2),
+    draft DECIMAL(10, 2),
+    heading DECIMAL(10, 2),
+    status VARCHAR(20),
+    weather VARCHAR(100),
+    sea_condition VARCHAR(100),
+    record_time DATETIME,
+    ship_id BIGINT NOT NULL,
+    voyage_plan_id BIGINT,
+    created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    FOREIGN KEY (ship_id) REFERENCES ships(id) ON DELETE CASCADE,
+    FOREIGN KEY (voyage_plan_id) REFERENCES voyage_plans(id),
+    INDEX idx_ship_id (ship_id),
+    INDEX idx_record_time (record_time),
+    INDEX idx_voyage_plan_id (voyage_plan_id)
+);
+
 -- 初始化角色数据
 INSERT INTO roles (name, description) VALUES
 ('ADMIN', '系统管理员 - 拥有所有权限'),

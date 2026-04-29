@@ -2,7 +2,9 @@ package com.ship.management.service;
 
 import com.ship.management.entity.Ship;
 import com.ship.management.entity.ShipStatus;
+import com.ship.management.entity.ShipStatusHistory;
 import com.ship.management.repository.ShipRepository;
+import com.ship.management.repository.ShipStatusHistoryRepository;
 import com.ship.management.repository.ShipStatusRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,9 @@ public class ShipStatusService {
     private ShipStatusRepository shipStatusRepository;
 
     @Autowired
+    private ShipStatusHistoryRepository shipStatusHistoryRepository;
+
+    @Autowired
     private ShipRepository shipRepository;
 
     public Optional<ShipStatus> findByShipId(Long shipId) {
@@ -29,14 +34,27 @@ public class ShipStatusService {
         return shipStatusRepository.findAll();
     }
 
+    public List<ShipStatusHistory> findHistoryByShipId(Long shipId) {
+        return shipStatusHistoryRepository.findByShipIdOrderByRecordTimeDesc(shipId);
+    }
+
+    public List<ShipStatusHistory> findHistoryByShipIdAndTimeRange(Long shipId, LocalDateTime startTime, LocalDateTime endTime) {
+        return shipStatusHistoryRepository.findByShipIdAndRecordTimeBetweenOrderByRecordTimeAsc(shipId, startTime, endTime);
+    }
+
+    public List<ShipStatusHistory> findHistoryByVoyagePlanId(Long voyagePlanId) {
+        return shipStatusHistoryRepository.findByVoyagePlanIdOrderByRecordTimeAsc(voyagePlanId);
+    }
+
     @Transactional
     public ShipStatus updateStatus(Long shipId, ShipStatus statusDetails) {
+        Ship ship = shipRepository.findById(shipId)
+                .orElseThrow(() -> new RuntimeException("船舶不存在"));
+
         ShipStatus status = shipStatusRepository.findByShipId(shipId)
                 .orElseGet(() -> {
-                    Ship newStatusShip = shipRepository.findById(shipId)
-                            .orElseThrow(() -> new RuntimeException("船舶不存在"));
                     ShipStatus newStatus = new ShipStatus();
-                    newStatus.setShip(newStatusShip);
+                    newStatus.setShip(ship);
                     return newStatus;
                 });
 
@@ -51,6 +69,27 @@ public class ShipStatusService {
         status.setSeaCondition(statusDetails.getSeaCondition());
         status.setLastUpdateTime(LocalDateTime.now());
 
-        return shipStatusRepository.save(status);
+        ShipStatus savedStatus = shipStatusRepository.save(status);
+
+        saveHistory(savedStatus, ship);
+
+        return savedStatus;
+    }
+
+    @Transactional
+    public void saveHistory(ShipStatus status, Ship ship) {
+        ShipStatusHistory history = new ShipStatusHistory();
+        history.setShip(ship);
+        history.setLatitude(status.getLatitude());
+        history.setLongitude(status.getLongitude());
+        history.setLocation(status.getLocation());
+        history.setSpeed(status.getSpeed());
+        history.setDraft(status.getDraft());
+        history.setHeading(status.getHeading());
+        history.setStatus(status.getStatus());
+        history.setWeather(status.getWeather());
+        history.setSeaCondition(status.getSeaCondition());
+        history.setRecordTime(status.getLastUpdateTime() != null ? status.getLastUpdateTime() : LocalDateTime.now());
+        shipStatusHistoryRepository.save(history);
     }
 }

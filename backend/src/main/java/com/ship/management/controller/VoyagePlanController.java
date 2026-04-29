@@ -211,19 +211,9 @@ public class VoyagePlanController {
 
     @PutMapping("/{id}/complete")
     @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
-    public ResponseEntity<?> completeVoyage(
-            @PathVariable Long id,
-            @RequestBody Map<String, Object> request) {
+    public ResponseEntity<?> completeVoyage(@PathVariable Long id) {
         try {
-            LocalDateTime actualArrivalTime = null;
-            if (request.get("actualArrivalTime") != null) {
-                actualArrivalTime = LocalDateTime.parse((String) request.get("actualArrivalTime"));
-            }
-            String actualRoute = (String) request.get("actualRoute");
-            String delayReason = (String) request.get("delayReason");
-            String delayAnalysis = (String) request.get("delayAnalysis");
-
-            VoyagePlan plan = voyagePlanService.completeVoyage(id, actualArrivalTime, actualRoute, delayReason, delayAnalysis);
+            VoyagePlan plan = voyagePlanService.completeVoyage(id);
             return ResponseEntity.ok(plan);
         } catch (RuntimeException e) {
             Map<String, String> errorResponse = new HashMap<>();

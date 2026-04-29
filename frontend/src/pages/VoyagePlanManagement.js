@@ -16,9 +16,10 @@ import {
   Tabs,
   Divider,
   Descriptions,
-  Timeline,
+  Alert,
+  Typography,
 } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, PlayCircleOutlined, CheckCircleOutlined, StopOutlined, BookOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, PlayCircleOutlined, CheckCircleOutlined, StopOutlined, BookOutlined, InfoCircleOutlined } from '@ant-design/icons';
 import { voyagePlanApi, shipApi, crewApi, voyageLogApi } from '../utils/api';
 import dayjs from 'dayjs';
 
@@ -26,6 +27,7 @@ const { TabPane } = Tabs;
 const { TextArea } = Input;
 const { Option } = Select;
 const { RangePicker } = DatePicker;
+const { Text } = Typography;
 
 const VoyagePlanManagement = () => {
   const [plans, setPlans] = useState([]);
@@ -151,25 +153,56 @@ const VoyagePlanManagement = () => {
     }
   };
 
-  const handleComplete = async (record) => {
+  const handleComplete = (record) => {
     setSelectedPlan(record);
-    form.resetFields();
     setDetailModalVisible(true);
   };
 
-  const handleCompleteSubmit = async (values) => {
+  const handleCompleteSubmit = async () => {
     try {
-      await voyagePlanApi.complete(selectedPlan.id, {
-        actualArrivalTime: new Date().toISOString(),
-        actualRoute: values.actualRoute,
-        delayReason: values.delayReason,
-        delayAnalysis: values.delayAnalysis,
-      });
-      message.success('航次已完成');
+      message.loading({ content: '正在执行航次分析，请稍候...', key: 'analysis' });
+      
+      const result = await voyagePlanApi.complete(selectedPlan.id);
+      
+      message.success({ content: '航次已完成，系统已自动生成延误分析报告', key: 'analysis' });
       setDetailModalVisible(false);
       fetchPlans();
+      
+      if (result && result.delayAnalysis) {
+        setTimeout(() => {
+          Modal.info({
+            title: '航次分析报告',
+            content: (
+              <div>
+                <Alert
+                  message="系统已自动完成以下分析"
+                  description={
+                    <div>
+                      <p>• 航线偏差分析（对比计划航线与实际航线）</p>
+                      <p>• 航次轨迹记录（从动态监控模块获取）</p>
+                      <p>• 航速分析（最低/最高/平均航速）</p>
+                      <p>• 时间偏差分析（延误/提前）</p>
+                      <p>• 航行日志统计</p>
+                    </div>
+                  }
+                  type="success"
+                  showIcon
+                  style={{ marginBottom: 16 }}
+                />
+                <Card size="small" title="延误分析结果">
+                  <pre style={{ whiteSpace: 'pre-wrap', fontSize: 12, margin: 0 }}>
+                    {result.delayAnalysis}
+                  </pre>
+                </Card>
+              </div>
+            ),
+            width: 600,
+            okText: '确定',
+          });
+        }, 500);
+      }
     } catch (error) {
-      message.error('操作失败');
+      message.error({ content: '操作失败', key: 'analysis' });
     }
   };
 
@@ -535,17 +568,33 @@ const VoyagePlanManagement = () => {
               )}
               {editPlan && (
                 <>
+                  <Alert
+                    message="延误分析说明"
+                    description="延误原因和延误分析将在航次完成时由系统自动生成，无需手动填写。系统会自动对比计划航线与实际航线的差异，从动态监控模块拉取船舶位置和航速记录进行分析。"
+                    type="info"
+                    showIcon
+                    icon={<InfoCircleOutlined />}
+                    style={{ marginBottom: 16 }}
+                  />
                   <Form.Item
-                    name="delayReason"
-                    label="延误原因"
+                    label="延误原因（系统自动生成）"
                   >
-                    <TextArea rows={3} placeholder="如有延误，请输入延误原因" />
+                    <TextArea
+                      rows={3}
+                      placeholder="航次完成后由系统自动生成"
+                      disabled
+                      value={editPlan.delayReason || ''}
+                    />
                   </Form.Item>
                   <Form.Item
-                    name="delayAnalysis"
-                    label="延误分析"
+                    label="延误分析（系统自动生成）"
                   >
-                    <TextArea rows={3} placeholder="延误分析" />
+                    <TextArea
+                      rows={5}
+                      placeholder="航次完成后由系统自动生成"
+                      disabled
+                      value={editPlan.delayAnalysis || ''}
+                    />
                   </Form.Item>
                 </>
               )}
@@ -584,52 +633,54 @@ const VoyagePlanManagement = () => {
         title="完成航次"
         open={detailModalVisible}
         onCancel={() => setDetailModalVisible(false)}
-        footer={null}
+        footer={[
+          <Button key="cancel" onClick={() => setDetailModalVisible(false)}>
+            取消
+          </Button>,
+          <Button key="complete" type="primary" onClick={handleCompleteSubmit}>
+            确认完成航次
+          </Button>,
+        ]}
         width={600}
       >
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={handleCompleteSubmit}
-        >
-          {selectedPlan && (
-            <Descriptions bordered column={1} size="small" style={{ marginBottom: '16px' }}>
-              <Descriptions.Item label="航次编号">{selectedPlan.voyageNumber}</Descriptions.Item>
-              <Descriptions.Item label="出发港">{selectedPlan.departurePort} - 目的港: {selectedPlan.arrivalPort}</Descriptions.Item>
-              <Descriptions.Item label="计划到达时间">
-                {selectedPlan.plannedArrivalTime ? dayjs(selectedPlan.plannedArrivalTime).format('YYYY-MM-DD HH:mm') : '-'}
-              </Descriptions.Item>
-            </Descriptions>
-          )}
-          <Form.Item
-            name="actualRoute"
-            label="实际航线"
-          >
-            <TextArea rows={3} placeholder="请描述实际航线" />
-          </Form.Item>
-          <Form.Item
-            name="delayReason"
-            label="延误原因"
-          >
-            <TextArea rows={2} placeholder="如有延误，请输入延误原因" />
-          </Form.Item>
-          <Form.Item
-            name="delayAnalysis"
-            label="延误分析"
-          >
-            <TextArea rows={2} placeholder="延误分析" />
-          </Form.Item>
-          <Form.Item>
-            <Space>
-              <Button type="primary" htmlType="submit">
-                确认完成
-              </Button>
-              <Button onClick={() => setDetailModalVisible(false)}>
-                取消
-              </Button>
-            </Space>
-          </Form.Item>
-        </Form>
+        <Alert
+          message="系统将自动执行以下分析"
+          description={
+            <div>
+              <p>1. 对比计划航线与实际航线的差异，计算航程偏差和路径偏离量</p>
+              <p>2. 从动态监控模块拉取该航次期间的船舶位置和航速记录</p>
+              <p>3. 提取最低航速、偏离计划航线的时间和次数</p>
+              <p>4. 自动生成延误原因分析报告</p>
+            </div>
+          }
+          type="info"
+          showIcon
+          style={{ marginBottom: 16 }}
+        />
+        
+        {selectedPlan && (
+          <Descriptions bordered column={1} size="small">
+            <Descriptions.Item label="航次编号">{selectedPlan.voyageNumber}</Descriptions.Item>
+            <Descriptions.Item label="出发港 -> 目的港">
+              {selectedPlan.departurePort} -> {selectedPlan.arrivalPort}
+            </Descriptions.Item>
+            <Descriptions.Item label="计划到达时间">
+              {selectedPlan.plannedArrivalTime ? dayjs(selectedPlan.plannedArrivalTime).format('YYYY-MM-DD HH:mm') : '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label="当前状态">
+              <Tag color={getStatusColor(selectedPlan.status)}>{getStatusText(selectedPlan.status)}</Tag>
+            </Descriptions.Item>
+          </Descriptions>
+        )}
+        
+        <Divider />
+        
+        <Alert
+          message="注意"
+          description="延误原因和延误分析将由系统自动生成，无需手动输入。系统会从动态监控模块获取船舶轨迹数据进行分析。"
+          type="warning"
+          showIcon
+        />
       </Modal>
     </div>
   );

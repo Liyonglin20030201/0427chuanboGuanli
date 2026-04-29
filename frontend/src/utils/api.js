@@ -211,7 +211,7 @@ export const voyagePlanApi = {
   delete: (id) => api.delete(`/voyage-plans/${id}`),
 
   start: (id, data) => api.put(`/voyage-plans/${id}/start`, data),
-  complete: (id, data) => api.put(`/voyage-plans/${id}/complete`, data),
+  complete: (id) => api.put(`/voyage-plans/${id}/complete`),
   cancel: (id, data) => api.put(`/voyage-plans/${id}/cancel`, data),
 
   getVoyageLogs: (id) => api.get(`/voyage-plans/${id}/logs`),
